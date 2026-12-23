@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — TrafficFine Portal</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+</head>
+<body class="auth-page">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">TF</span>
+        <span>TrafficFine Portal</span>
+      </a>
+      <nav class="nav-actions">
+        <a class="btn btn-ghost" href="/">Home</a>
+        <a class="btn btn-primary" href="/pages/register.html">Owner Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="login-heading">
+      <div class="auth-card-header">
+        <h1 id="login-heading">Sign in to your account</h1>
+        <p>Administrators, traffic officers, and vehicle owners use the same secure login.</p>
+      </div>
+
+      <div id="login-alert" class="alert hidden" role="alert"></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-input" type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+          <div class="field-error" id="email-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="password-wrap">
+            <input class="form-input" type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button type="button" class="password-toggle" data-target="password" aria-label="Show password">Show</button>
+          </div>
+          <div class="field-error" id="password-error"></div>
+        </div>
+
+        <button class="btn btn-primary btn-block btn-lg" type="submit" id="login-submit">Sign In</button>
+      </form>
+
+      <div class="auth-card-footer">
+        <p>New vehicle owner? <a href="/pages/register.html">Create an owner account</a></p>
+        <p class="form-hint" style="margin-top: 0.4rem;">Demo login credentials are listed in <code>README.md</code>.</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/pages/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrafficFine — Vehicle Traffic Fine Management System</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">TF</span>
+        <span>TrafficFine Portal</span>
+      </a>
+      <nav class="nav-actions" id="nav-actions" aria-label="Account navigation">
+        <a class="btn btn-ghost" href="/pages/login.html">Sign In</a>
+        <a class="btn btn-primary" href="/pages/register.html">Owner Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-inner">
+        <div>
+          <h1>Transparent Digital Traffic Challans &amp; Online Fine Payments</h1>
+          <p>
+            A unified portal for traffic officers to issue challans, vehicle owners to verify and settle fines online, and administrators to oversee compliance and revenue reports.
+          </p>
+          <div class="hero-actions" id="hero-actions">
+            <a class="btn btn-primary btn-lg" href="/pages/login.html">Sign In to Portal</a>
+            <a class="btn btn-secondary btn-lg" href="/pages/register.html">Register as Vehicle Owner</a>
+          </div>
+        </div>
+        <aside class="hero-panel" aria-label="System overview">
+          <h2>Live Portal Status</h2>
+          <div id="health-status" class="badge badge-neutral">Checking server&hellip;</div>
+          <div class="hero-stat-list" id="hero-stats" style="margin-top: 1rem;"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2>Role-Based Workspaces</h2>
+        <p>Every action is protected with server-side role verification, PBKDF2 password security, and full auditability.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card feature-card">
+          <div class="feature-icon">AD</div>
+          <h3>Administrator</h3>
+          <p>Manage traffic officers and violation fee schedules, inspect and cancel pending fines with reasons, and export reports.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="feature-icon">OF</div>
+          <h3>Traffic Officer</h3>
+          <p>Look up or register vehicles, review prior violation history, and issue challans with locked standard fee amounts.</p>
+        </article>
+        <article class="card feature-card">
+          <div class="feature-icon">OW</div>
+          <h3>Vehicle Owner</h3>
+          <p>Link your vehicles using phone verification, track due dates and overdue notices, complete simulated payments, and print receipts.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="section-header">
+        <h2>How It Works</h2>
+        <p>End-to-end digital workflow from roadside violation capture to verified receipt.</p>
+      </div>
+      <div class="step-list">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Issue Challan</h3>
+          <p>An authorized officer selects the vehicle and violation type. The fee and 30-day due date are set automatically.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Verify Ownership</h3>
+          <p>Owners register and link vehicles whose registered phone number matches their account phone.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Pay Online</h3>
+          <p>Settle pending fines using simulated UPI, Card, or NetBanking inside a single atomic database transaction.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">4</span>
+          <h3>Print Receipt</h3>
+          <p>Instant receipt generation with unique receipt number and print-ready layout for official records.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="section-header">
+        <h2>Standard Violation Fine Schedule</h2>
+        <p>Current active traffic penalties published by the administration.</p>
+      </div>
+      <div class="card">
+        <div id="public-fees-container">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading violation rates&hellip;</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Vehicle Traffic Fine Management System &middot; Java 17, MySQL 8 &amp; Vanilla ES Modules
+  </footer>
+
+  <script type="module" src="/js/pages/landing.js"></script>
+</body>
+</html>

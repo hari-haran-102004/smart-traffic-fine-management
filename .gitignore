@@ -1,0 +1,22 @@
+# Secrets & local config
+config/db.properties
+
+# Compiled Java output
+backend/out/
+
+# Downloaded JDBC driver (auto-fetched by run.bat)
+backend/lib/*.jar
+
+# Logs, backups, uploads & temporary files
+backups/
+uploads/
+iot/**/config.h
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# IDE files
+.idea/
+.vscode/
+*.iml
