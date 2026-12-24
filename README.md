@@ -240,3 +240,29 @@ All errors return `{"error": "message"}` with proper HTTP status codes (`200`, `
 - **OCR misses a plate on a noisy photo:** Use **Re-run OCR** or enter the plate manually after visually inspecting the evidence photo.
 - **Port `8080` already in use:** Close the existing **"TrafficFine Server"** console window before re-running `run.bat`.
 - **Reset DB credentials:** Delete `config/db.properties` and run `run.bat` again (this does not delete database data).
+
+---
+
+## Deploy Online (Docker / Render)
+
+The repository is cloud-ready with a multi-stage `Dockerfile` (Java 17 + `mysql-connector-j-8.4.0.jar` + `tesseract-ocr`) and `render.yaml`.
+
+### 1. Provision a MySQL 8 Database
+Create a free/managed MySQL 8 database (for example on **Aiven for MySQL**, **TiDB Cloud**, or **Railway**) and note:
+- `DB_HOST`, `DB_PORT` (e.g. `3306` or `25060`), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_SSL=true`.
+*(Note: Some managed MySQL providers require creating the database first if your user doesn't have `CREATE DATABASE` privileges — if so, create `traffic_fine_db` or set `DB_NAME` to your provider's default database name like `defaultdb`.)*
+
+### 2. Deploy on Render (from GitHub)
+1. Sign in to [Render](https://render.com) → **New +** → **Web Service** (or **Blueprint** using `render.yaml`).
+2. Connect the GitHub repo `hari-haran-102004/smart-traffic-fine-management`.
+3. Runtime is detected as **Docker** (via `Dockerfile`), health check path `/api/health`.
+4. Set environment variables:
+   - `PORT=8080`
+   - `DB_HOST=<your-mysql-host>`
+   - `DB_PORT=<your-mysql-port>`
+   - `DB_NAME=traffic_fine_db` (or your provider's database name)
+   - `DB_USER=<your-mysql-user>`
+   - `DB_PASSWORD=<your-mysql-password>`
+   - `DB_SSL=true`
+5. Click **Deploy Web Service**. On startup, the server creates all tables, indexes, and demo seed data automatically.
+

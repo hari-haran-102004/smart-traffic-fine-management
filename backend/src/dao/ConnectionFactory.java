@@ -35,7 +35,7 @@ public class ConnectionFactory {
      * (used to create traffic_fine_db on first startup).
      */
     public Connection openServerConnection() throws SQLException {
-        String url = buildUrl(config.getHost(), config.getPort(), null);
+        String url = buildUrl(config.getHost(), config.getPort(), null, config.isSslEnabled());
         return DriverManager.getConnection(url, config.getUsername(), config.getPassword());
     }
 
@@ -43,7 +43,7 @@ public class ConnectionFactory {
      * Connects to the configured application database.
      */
     public Connection openConnection() throws SQLException {
-        String url = buildUrl(config.getHost(), config.getPort(), config.getDbName());
+        String url = buildUrl(config.getHost(), config.getPort(), config.getDbName(), config.isSslEnabled());
         return DriverManager.getConnection(url, config.getUsername(), config.getPassword());
     }
 
@@ -51,7 +51,7 @@ public class ConnectionFactory {
      * Tests raw MySQL server credentials without writing any configuration file.
      */
     public static String testConnection(String host, int port, String username, String password) {
-        String url = buildUrl(host, port, null);
+        String url = buildUrl(host, port, null, false);
         try (Connection conn = DriverManager.getConnection(url, username, password)) {
             if (conn.isValid(5)) {
                 return null;
@@ -77,7 +77,7 @@ public class ConnectionFactory {
         return "MySQL error (" + sqlState + "/" + code + "): unable to connect. Check host, port, and credentials.";
     }
 
-    private static String buildUrl(String host, int port, String dbName) {
+    private static String buildUrl(String host, int port, String dbName, boolean sslEnabled) {
         StringBuilder url = new StringBuilder();
         url.append("jdbc:mysql://").append(host).append(":").append(port);
         if (dbName != null && !dbName.isEmpty()) {
@@ -87,7 +87,7 @@ public class ConnectionFactory {
         }
         url.append("?useUnicode=true&characterEncoding=UTF-8")
            .append("&serverTimezone=Asia/Kolkata")
-           .append("&useSSL=false")
+           .append("&useSSL=").append(sslEnabled ? "true" : "false")
            .append("&allowPublicKeyRetrieval=true")
            .append("&connectTimeout=5000")
            .append("&socketTimeout=15000");

@@ -25,21 +25,28 @@ public final class ConfigUtil {
     private final String username;
     private final String password;
     private final int serverPort;
+    private final boolean sslEnabled;
     private final String tesseractPath;
     private final String tessdataPath;
 
     public ConfigUtil(String host, int port, String dbName, String username, String password, int serverPort) {
-        this(host, port, dbName, username, password, serverPort, DEFAULT_TESSERACT_PATH, DEFAULT_TESSDATA_PATH);
+        this(host, port, dbName, username, password, serverPort, false, DEFAULT_TESSERACT_PATH, DEFAULT_TESSDATA_PATH);
     }
 
     public ConfigUtil(String host, int port, String dbName, String username, String password, int serverPort,
                       String tesseractPath, String tessdataPath) {
+        this(host, port, dbName, username, password, serverPort, false, tesseractPath, tessdataPath);
+    }
+
+    public ConfigUtil(String host, int port, String dbName, String username, String password, int serverPort,
+                      boolean sslEnabled, String tesseractPath, String tessdataPath) {
         this.host = host;
         this.port = port;
         this.dbName = dbName;
         this.username = username;
         this.password = password;
         this.serverPort = serverPort;
+        this.sslEnabled = sslEnabled;
         this.tesseractPath = tesseractPath;
         this.tessdataPath = tessdataPath;
     }
@@ -68,6 +75,10 @@ public final class ConfigUtil {
         return serverPort;
     }
 
+    public boolean isSslEnabled() {
+        return sslEnabled;
+    }
+
     public String getTesseractPath() {
         return tesseractPath;
     }
@@ -86,22 +97,26 @@ public final class ConfigUtil {
 
     public static ConfigUtil load() {
         Path path = resolveConfigPath();
-        if (!Files.isRegularFile(path)) {
-            throw new IllegalStateException("Configuration file not found: " + path);
-        }
         Properties props = new Properties();
-        try (InputStream in = Files.newInputStream(path)) {
-            props.load(in);
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to read config/db.properties: " + e.getMessage(), e);
+        boolean hasFile = Files.isRegularFile(path);
+        if (hasFile) {
+            try (InputStream in = Files.newInputStream(path)) {
+                props.load(in);
+            } catch (IOException e) {
+                throw new IllegalStateException("Unable to read config/db.properties: " + e.getMessage(), e);
+            }
+        } else if (System.getenv("DB_HOST") == null && System.getenv("DB_USER") == null) {
+            throw new IllegalStateException("Configuration file not found: " + path + " (and DB_HOST/DB_USER env vars are not set).");
         }
 
-        String host = trimOrDefault(props.getProperty("db.host"), "localhost");
-        int port = parsePort(props.getProperty("db.port"), DEFAULT_DB_PORT, "db.port");
-        String dbName = trimOrDefault(props.getProperty("db.name"), DEFAULT_DB_NAME);
-        String username = props.getProperty("db.username", "").trim();
-        String password = props.getProperty("db.password", "");
-        int serverPort = parsePort(props.getProperty("server.port"), DEFAULT_SERVER_PORT, "server.port");
+        String host = firstNonBlank(System.getenv("DB_HOST"), props.getProperty("db.host"), "localhost");
+        int port = parsePort(firstNonBlank(System.getenv("DB_PORT"), props.getProperty("db.port")), DEFAULT_DB_PORT, "db.port");
+        String dbName = firstNonBlank(System.getenv("DB_NAME"), props.getProperty("db.name"), DEFAULT_DB_NAME);
+        String username = firstNonBlank(System.getenv("DB_USER"), props.getProperty("db.username"));
+        String envPass = System.getenv("DB_PASSWORD");
+        String password = envPass != null ? envPass : props.getProperty("db.password", "");
+        int serverPort = parsePort(firstNonBlank(System.getenv("PORT"), props.getProperty("server.port")), DEFAULT_SERVER_PORT, "server.port");
+        boolean sslEnabled = Boolean.parseBoolean(firstNonBlank(System.getenv("DB_SSL"), props.getProperty("db.ssl"), "false"));
 
         String tessExe = firstNonBlank(
                 System.getenv("TF_TESSERACT_PATH"),
@@ -115,12 +130,12 @@ public final class ConfigUtil {
         );
 
         if (username.isEmpty()) {
-            throw new IllegalStateException("db.username is missing in config/db.properties.");
+            throw new IllegalStateException("Database username is missing (set db.username in config/db.properties or DB_USER env var).");
         }
         if (!dbName.matches("[a-zA-Z0-9_]+")) {
             throw new IllegalStateException("db.name contains invalid characters.");
         }
-        return new ConfigUtil(host, port, dbName, username, password, serverPort, tessExe, tessData);
+        return new ConfigUtil(host, port, dbName, username, password, serverPort, sslEnabled, tessExe, tessData);
     }
 
     public static void save(ConfigUtil config) {

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: smart-traffic-fine-management
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: traffic_fine_db
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: TF_TESSERACT_PATH
+        value: /usr/bin/tesseract
+      - key: TF_TESSDATA_PATH
+        value: /usr/share/tesseract-ocr/4.00/tessdata

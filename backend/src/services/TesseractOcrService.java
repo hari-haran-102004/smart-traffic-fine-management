@@ -122,6 +122,8 @@ public class TesseractOcrService {
         candidates.add("C:\\Users\\Admin\\Downloads\\tesseract.exe");
         candidates.add("C:\\Program Files\\Tesseract-OCR\\tesseract.exe");
         candidates.add("C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe");
+        candidates.add("/usr/bin/tesseract");
+        candidates.add("/usr/local/bin/tesseract");
 
         for (String c : candidates) {
             try {
@@ -142,6 +144,8 @@ public class TesseractOcrService {
             candidates.add(config.getTessdataPath());
         }
         candidates.add("C:\\Users\\Admin\\Downloads\\tessdata");
+        candidates.add("/usr/share/tesseract-ocr/5/tessdata");
+        candidates.add("/usr/share/tesseract-ocr/4.00/tessdata");
         if (exe != null && exe.getParent() != null) {
             candidates.add(exe.getParent().resolve("tessdata").toString());
         }
