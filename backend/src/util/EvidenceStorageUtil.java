@@ -86,14 +86,17 @@ public final class EvidenceStorageUtil {
     }
 
     public static byte[] readImageBytes(String storedFileName) {
+        if (storedFileName == null || storedFileName.isBlank()) {
+            throw AppException.notFound("Evidence photo is no longer available on disk.");
+        }
         Path path = resolveSafePath(storedFileName);
         if (!Files.isRegularFile(path)) {
-            throw AppException.notFound("Evidence photo not found.");
+            throw AppException.notFound("Evidence photo is no longer available on disk.");
         }
         try {
             return Files.readAllBytes(path);
         } catch (IOException e) {
-            throw AppException.internal("Unable to read evidence photo.", e);
+            throw AppException.notFound("Evidence photo could not be read from disk.");
         }
     }
 

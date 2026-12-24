@@ -1,7 +1,9 @@
 package dao;
 
+import util.ConfigUtil;
 import util.DatabaseBackupUtil;
 import util.PasswordUtil;
+import util.Validator;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -31,12 +33,43 @@ public class DatabaseInitializer {
     }
 
     public void initialize() throws SQLException {
-        String dbName = connectionFactory.getConfig().getDbName();
+        ConfigUtil config = connectionFactory.getConfig();
+        String dbName = config.getDbName();
         if (!dbName.matches("[a-zA-Z0-9_]+")) {
             throw new SQLException("Invalid database name: " + dbName);
         }
 
-        // 1. Create database if missing
+        // 1. Open connection to target DB; only run CREATE DATABASE IF NOT EXISTS if unknown database (1049)
+        try (Connection conn = openOrCreateDatabase(dbName)) {
+            boolean needsMigration = isMigrationNeeded(conn, dbName);
+            if (needsMigration && tableExists(conn, dbName, "users")) {
+                try {
+                    Path backupPath = DatabaseBackupUtil.backupDatabase(conn, dbName);
+                    System.out.println("Pre-migration database backup saved to: " + backupPath);
+                } catch (IOException e) {
+                    if (config.isOnlineMode()) {
+                        System.err.println("Warning: could not write pre-migration backup file: " + e.getMessage());
+                    } else {
+                        throw new SQLException("Pre-migration backup failed; aborting migration: " + e.getMessage(), e);
+                    }
+                }
+            }
+            createTables(conn);
+            applyAdditiveMigrations(conn, dbName);
+            createIndexes(conn, dbName);
+            seedData(conn, config);
+        }
+    }
+
+    private Connection openOrCreateDatabase(String dbName) throws SQLException {
+        try {
+            return connectionFactory.openConnection();
+        } catch (SQLException e) {
+            // 1049 = ER_BAD_DB_ERROR (Unknown database)
+            if (e.getErrorCode() != 1049) {
+                throw e;
+            }
+        }
         try (Connection serverConn = connectionFactory.openServerConnection();
              Statement stmt = serverConn.createStatement()) {
             stmt.executeUpdate(
@@ -44,23 +77,7 @@ public class DatabaseInitializer {
                     "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
             );
         }
-
-        // 2. Back up automatically before any additive migration, then ensure tables/indexes/seed data
-        try (Connection conn = connectionFactory.openConnection()) {
-            boolean needsMigration = isMigrationNeeded(conn, dbName);
-            if (needsMigration && tableExists(conn, dbName, "users")) {
-                try {
-                    Path backupPath = DatabaseBackupUtil.backupDatabase(conn, dbName);
-                    System.out.println("Pre-migration database backup saved to: " + backupPath);
-                } catch (IOException e) {
-                    throw new SQLException("Pre-migration backup failed; aborting migration: " + e.getMessage(), e);
-                }
-            }
-            createTables(conn);
-            applyAdditiveMigrations(conn, dbName);
-            createIndexes(conn, dbName);
-            seedData(conn);
-        }
+        return connectionFactory.openConnection();
     }
 
     public Map<String, Object> checkHealth() throws SQLException {
@@ -338,35 +355,11 @@ public class DatabaseInitializer {
         }
     }
 
-    private void seedData(Connection conn) throws SQLException {
+    private void seedData(Connection conn, ConfigUtil config) throws SQLException {
         boolean prevAutoCommit = conn.getAutoCommit();
         conn.setAutoCommit(false);
         try {
-            // Seed users (idempotent by email)
-            long adminId = ensureUser(conn,
-                    "System Administrator", "admin@trafficfine.local", "9000000001",
-                    "Admin@123", "ADMIN", null, true);
-            long officerId = ensureUser(conn,
-                    "Arjun Kumar", "officer@trafficfine.local", "9000000002",
-                    "Officer@123", "OFFICER", "TN-TRF-1001", true);
-            long ownerId = ensureUser(conn,
-                    "Priya Nair", "owner@trafficfine.local", "9876543210",
-                    "Owner@123", "OWNER", null, false);
-
-            // Silence unused warning if adminId is only ensured
-            if (adminId <= 0) {
-                throw new SQLException("Failed to seed admin user.");
-            }
-
-            // Seed 3 vehicles (idempotent by vehicle_number)
-            long v1Id = ensureVehicle(conn, "TN49AB1234", "Priya Nair", "9876543210",
-                    ownerId, "Two-Wheeler", "Honda Activa 6G");
-            long v2Id = ensureVehicle(conn, "TN49CD5678", "Priya Nair", "9876543210",
-                    null, "Car", "Hyundai i20");
-            long v3Id = ensureVehicle(conn, "KA01EF9012", "Karthik Rao", "9123456780",
-                    null, "Car", "Maruti Swift");
-
-            // Seed 8 violation types (idempotent by code)
+            // Standard violation types catalog (non-sensitive reference data, idempotent by code)
             long vtSpeed = ensureViolationType(conn, "OVER_SPEED", "Over Speeding",
                     "Exceeding the posted speed limit on city roads or highways.", new BigDecimal("1000.00"));
             long vtHelmet = ensureViolationType(conn, "NO_HELMET", "Riding Without Helmet",
@@ -384,12 +377,44 @@ public class DatabaseInitializer {
             long vtDrunk = ensureViolationType(conn, "DRUNK_DRIVE", "Drunk Driving",
                     "Operating a vehicle under the influence of alcohol.", new BigDecimal("5000.00"));
 
-            // Seed sample fines only if fines table is empty (prevents recreating deleted/modified demos)
+            if (vtLicense <= 0 || vtDrunk <= 0) {
+                throw new SQLException("Failed to seed violation types.");
+            }
+
+            if (config.isOnlineMode()) {
+                // Online mode: NEVER seed demo passwords or demo accounts.
+                // Ensure an Admin account exists using ADMIN_EMAIL & ADMIN_PASSWORD env vars.
+                seedOnlineAdmin(conn, config);
+                conn.commit();
+                return;
+            }
+
+            // Local mode (run.bat): seed demo accounts & sample records idempotently
+            long adminId = ensureUser(conn,
+                    "System Administrator", "admin@trafficfine.local", "9000000001",
+                    "Admin@123", "ADMIN", null, true);
+            long officerId = ensureUser(conn,
+                    "Arjun Kumar", "officer@trafficfine.local", "9000000002",
+                    "Officer@123", "OFFICER", "TN-TRF-1001", true);
+            long ownerId = ensureUser(conn,
+                    "Priya Nair", "owner@trafficfine.local", "9876543210",
+                    "Owner@123", "OWNER", null, false);
+
+            if (adminId <= 0) {
+                throw new SQLException("Failed to seed admin user.");
+            }
+
+            long v1Id = ensureVehicle(conn, "TN49AB1234", "Priya Nair", "9876543210",
+                    ownerId, "Two-Wheeler", "Honda Activa 6G");
+            long v2Id = ensureVehicle(conn, "TN49CD5678", "Priya Nair", "9876543210",
+                    null, "Car", "Hyundai i20");
+            long v3Id = ensureVehicle(conn, "KA01EF9012", "Karthik Rao", "9123456780",
+                    null, "Car", "Maruti Swift");
+
             if (countTable(conn, "fines") == 0) {
                 LocalDate today = LocalDate.now();
                 int year = today.getYear();
 
-                // 1. Upcoming PENDING fine on TN49AB1234 (linked owner)
                 ensureFine(conn, String.format("CHL-%d-00001", year),
                         v1Id, vtHelmet, officerId, new BigDecimal("500.00"),
                         "Anna Salai Junction, Chennai",
@@ -397,7 +422,6 @@ public class DatabaseInitializer {
                         today.plusDays(25), "PENDING", null,
                         today.minusDays(5).atTime(10, 20));
 
-                // 2. Overdue PENDING fine on TN49AB1234 (linked owner)
                 ensureFine(conn, String.format("CHL-%d-00002", year),
                         v1Id, vtSignal, officerId, new BigDecimal("1000.00"),
                         "T. Nagar Signal, Chennai",
@@ -405,7 +429,6 @@ public class DatabaseInitializer {
                         today.minusDays(12), "PENDING", null,
                         today.minusDays(42).atTime(18, 45));
 
-                // 3. PAID fine on TN49AB1234 (with payment receipt)
                 long paidFineId = ensureFine(conn, String.format("CHL-%d-00003", year),
                         v1Id, vtPark, officerId, new BigDecimal("300.00"),
                         "Velachery Main Road, Chennai",
@@ -416,7 +439,6 @@ public class DatabaseInitializer {
                         new BigDecimal("300.00"), "UPI",
                         today.minusDays(18).atTime(19, 30));
 
-                // 4. CANCELLED fine on TN49CD5678
                 ensureFine(conn, String.format("CHL-%d-00004", year),
                         v2Id, vtSeatbelt, officerId, new BigDecimal("500.00"),
                         "OMR Toll Plaza, Chennai",
@@ -424,7 +446,6 @@ public class DatabaseInitializer {
                         today.plusDays(15), "CANCELLED", "Duplicate camera capture verified by supervisor.",
                         today.minusDays(15).atTime(9, 10));
 
-                // 5. PENDING fine on KA01EF9012 (other owner, repeat-offender contrast)
                 ensureFine(conn, String.format("CHL-%d-00005", year),
                         v3Id, vtSpeed, officerId, new BigDecimal("1000.00"),
                         "Outer Ring Road, Bengaluru",
@@ -432,18 +453,12 @@ public class DatabaseInitializer {
                         today.plusDays(22), "PENDING", null,
                         today.minusDays(8).atTime(16, 25));
 
-                // Also add a 2nd fine for KA01EF9012 so repeat-offender report has 2 vehicles on day 1
                 ensureFine(conn, String.format("CHL-%d-00006", year),
                         v3Id, vtPhone, officerId, new BigDecimal("1500.00"),
                         "MG Road, Bengaluru",
                         today.minusDays(3).atTime(11, 50),
                         today.plusDays(27), "PENDING", null,
                         today.minusDays(3).atTime(11, 55));
-
-                // Suppress unused variables for seeded catalog entries
-                if (vtLicense <= 0 || vtDrunk <= 0) {
-                    throw new SQLException("Failed to seed violation types.");
-                }
             }
 
             conn.commit();
@@ -453,6 +468,29 @@ public class DatabaseInitializer {
         } finally {
             conn.setAutoCommit(prevAutoCommit);
         }
+    }
+
+    private void seedOnlineAdmin(Connection conn, ConfigUtil config) throws SQLException {
+        String countAdminSql = "SELECT COUNT(*) FROM users WHERE role = 'ADMIN'";
+        long adminCount;
+        try (PreparedStatement ps = conn.prepareStatement(countAdminSql);
+             ResultSet rs = ps.executeQuery()) {
+            adminCount = rs.next() ? rs.getLong(1) : 0L;
+        }
+        if (adminCount > 0) {
+            return; // Existing admin already configured
+        }
+        String rawEmail = config.getAdminEmail();
+        String rawPass = config.getAdminPassword();
+        if (rawEmail == null || rawEmail.isBlank() || rawPass == null || rawPass.isBlank()) {
+            throw new IllegalStateException(
+                    "No ADMIN user exists in database. Set ADMIN_EMAIL and ADMIN_PASSWORD environment variables to create one."
+            );
+        }
+        String email = Validator.validateEmail(rawEmail);
+        Validator.validatePasswordStrength(rawPass, "ADMIN_PASSWORD");
+        ensureUser(conn, "System Administrator", email, "9000000000", rawPass, "ADMIN", null, false);
+        System.out.println("Initial online ADMIN account created for: " + email);
     }
 
     private long ensureUser(Connection conn, String fullName, String email, String phone,

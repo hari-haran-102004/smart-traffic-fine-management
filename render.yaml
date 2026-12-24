@@ -10,7 +10,7 @@ services:
       - key: DB_HOST
         sync: false
       - key: DB_PORT
-        value: "3306"
+        value: "4000"
       - key: DB_NAME
         value: traffic_fine_db
       - key: DB_USER
@@ -19,6 +19,10 @@ services:
         sync: false
       - key: DB_SSL
         value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: TF_TESSERACT_PATH
         value: /usr/bin/tesseract
       - key: TF_TESSDATA_PATH

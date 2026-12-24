@@ -26,20 +26,26 @@ public final class ConfigUtil {
     private final String password;
     private final int serverPort;
     private final boolean sslEnabled;
+    private final boolean onlineMode;
+    private final String adminEmail;
+    private final String adminPassword;
     private final String tesseractPath;
     private final String tessdataPath;
 
     public ConfigUtil(String host, int port, String dbName, String username, String password, int serverPort) {
-        this(host, port, dbName, username, password, serverPort, false, DEFAULT_TESSERACT_PATH, DEFAULT_TESSDATA_PATH);
+        this(host, port, dbName, username, password, serverPort, false, false, null, null,
+                DEFAULT_TESSERACT_PATH, DEFAULT_TESSDATA_PATH);
     }
 
     public ConfigUtil(String host, int port, String dbName, String username, String password, int serverPort,
                       String tesseractPath, String tessdataPath) {
-        this(host, port, dbName, username, password, serverPort, false, tesseractPath, tessdataPath);
+        this(host, port, dbName, username, password, serverPort, false, false, null, null,
+                tesseractPath, tessdataPath);
     }
 
     public ConfigUtil(String host, int port, String dbName, String username, String password, int serverPort,
-                      boolean sslEnabled, String tesseractPath, String tessdataPath) {
+                      boolean sslEnabled, boolean onlineMode, String adminEmail, String adminPassword,
+                      String tesseractPath, String tessdataPath) {
         this.host = host;
         this.port = port;
         this.dbName = dbName;
@@ -47,6 +53,9 @@ public final class ConfigUtil {
         this.password = password;
         this.serverPort = serverPort;
         this.sslEnabled = sslEnabled;
+        this.onlineMode = onlineMode;
+        this.adminEmail = adminEmail;
+        this.adminPassword = adminPassword;
         this.tesseractPath = tesseractPath;
         this.tessdataPath = tessdataPath;
     }
@@ -77,6 +86,18 @@ public final class ConfigUtil {
 
     public boolean isSslEnabled() {
         return sslEnabled;
+    }
+
+    public boolean isOnlineMode() {
+        return onlineMode;
+    }
+
+    public String getAdminEmail() {
+        return adminEmail;
+    }
+
+    public String getAdminPassword() {
+        return adminPassword;
     }
 
     public String getTesseractPath() {
@@ -110,13 +131,21 @@ public final class ConfigUtil {
         }
 
         String host = firstNonBlank(System.getenv("DB_HOST"), props.getProperty("db.host"), "localhost");
-        int port = parsePort(firstNonBlank(System.getenv("DB_PORT"), props.getProperty("db.port")), DEFAULT_DB_PORT, "db.port");
+        boolean sslEnabled = Boolean.parseBoolean(firstNonBlank(System.getenv("DB_SSL"), props.getProperty("db.ssl"), "false"));
+        int defaultDbPort = sslEnabled ? 4000 : DEFAULT_DB_PORT;
+        int port = parsePort(firstNonBlank(System.getenv("DB_PORT"), props.getProperty("db.port")), defaultDbPort, "db.port");
         String dbName = firstNonBlank(System.getenv("DB_NAME"), props.getProperty("db.name"), DEFAULT_DB_NAME);
         String username = firstNonBlank(System.getenv("DB_USER"), props.getProperty("db.username"));
         String envPass = System.getenv("DB_PASSWORD");
         String password = envPass != null ? envPass : props.getProperty("db.password", "");
         int serverPort = parsePort(firstNonBlank(System.getenv("PORT"), props.getProperty("server.port")), DEFAULT_SERVER_PORT, "server.port");
-        boolean sslEnabled = Boolean.parseBoolean(firstNonBlank(System.getenv("DB_SSL"), props.getProperty("db.ssl"), "false"));
+
+        String adminEmail = System.getenv("ADMIN_EMAIL");
+        if (adminEmail != null) adminEmail = adminEmail.trim();
+        String adminPassword = System.getenv("ADMIN_PASSWORD");
+        boolean onlineMode = !hasFile
+                || (adminEmail != null && !adminEmail.isEmpty())
+                || "true".equalsIgnoreCase(System.getenv("RENDER"));
 
         String tessExe = firstNonBlank(
                 System.getenv("TF_TESSERACT_PATH"),
@@ -135,7 +164,8 @@ public final class ConfigUtil {
         if (!dbName.matches("[a-zA-Z0-9_]+")) {
             throw new IllegalStateException("db.name contains invalid characters.");
         }
-        return new ConfigUtil(host, port, dbName, username, password, serverPort, sslEnabled, tessExe, tessData);
+        return new ConfigUtil(host, port, dbName, username, password, serverPort,
+                sslEnabled, onlineMode, adminEmail, adminPassword, tessExe, tessData);
     }
 
     public static void save(ConfigUtil config) {

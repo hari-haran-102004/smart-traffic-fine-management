@@ -2,7 +2,7 @@ import { api } from '../core/api.js';
 import { requireAuth } from '../core/auth.js';
 import { clearAlert, el, showAlert } from '../core/dom.js';
 import { renderAppShell } from '../components/sidebar.js';
-import { formatDateTime, renderEmptyState, renderLoadingState, showToast } from '../components/ui.js';
+import { createEvidenceImage, formatDateTime, renderEmptyState, renderLoadingState, showToast } from '../components/ui.js';
 
 let devices = [];
 let violations = [];
@@ -40,11 +40,12 @@ async function loadRecentCaptures() {
       tbody.appendChild(
         el('tr', {},
           el('td', {},
-            el('img', {
-              src: c.imageUrl,
-              alt: `Capture ${c.id}`,
-              style: 'width: 68px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border);',
-            })
+            createEvidenceImage(
+              c.imageUrl,
+              `Capture ${c.id}`,
+              'width: 68px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border);',
+              true
+            )
           ),
           el('td', {},
             el('strong', {}, c.deviceName),

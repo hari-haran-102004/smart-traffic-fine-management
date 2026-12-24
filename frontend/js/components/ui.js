@@ -119,3 +119,20 @@ export function renderFineStatusBadge(fine) {
   }
   return wrap;
 }
+
+/**
+ * Renders an evidence <img> with graceful fallback if the photo file is missing (e.g. ephemeral cloud disk).
+ */
+export function createEvidenceImage(src, alt, style, compact = false) {
+  const img = el('img', { src, alt, style });
+  img.addEventListener('error', () => {
+    const fallback = el('div', {
+      className: 'badge badge-neutral',
+      style: compact
+        ? 'padding: 0.35rem 0.5rem; font-size: 0.72rem;'
+        : 'width: 100%; padding: 1.5rem 1rem; justify-content: center; border-radius: var(--radius-sm);',
+    }, compact ? 'No photo' : 'Evidence photo unavailable (file missing on server disk)');
+    img.replaceWith(fallback);
+  });
+  return img;
+}

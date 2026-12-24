@@ -243,26 +243,34 @@ All errors return `{"error": "message"}` with proper HTTP status codes (`200`, `
 
 ---
 
-## Deploy Online (Docker / Render)
+## Deploy Online (Render Free + TiDB Cloud Serverless)
 
-The repository is cloud-ready with a multi-stage `Dockerfile` (Java 17 + `mysql-connector-j-8.4.0.jar` + `tesseract-ocr`) and `render.yaml`.
+The repository is cloud-ready with a multi-stage `Dockerfile` (Java 17 + `mysql-connector-j-8.4.0.jar` + `tesseract-ocr` + `ca-certificates`) and `render.yaml`.
 
-### 1. Provision a MySQL 8 Database
-Create a free/managed MySQL 8 database (for example on **Aiven for MySQL**, **TiDB Cloud**, or **Railway**) and note:
-- `DB_HOST`, `DB_PORT` (e.g. `3306` or `25060`), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_SSL=true`.
-*(Note: Some managed MySQL providers require creating the database first if your user doesn't have `CREATE DATABASE` privileges — if so, create `traffic_fine_db` or set `DB_NAME` to your provider's default database name like `defaultdb`.)*
+### 1. Provision a TiDB Cloud Serverless Database
+1. Create a free **TiDB Cloud Serverless** cluster at [tidbcloud.com](https://tidbcloud.com).
+2. Click **Connect** → choose **Standard Connection** and note:
+   - `DB_HOST` (e.g., `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`)
+   - `DB_PORT` (`4000`)
+   - `DB_USER` (e.g., `<prefix>.root`)
+   - `DB_PASSWORD` (your generated password)
+   - `DB_NAME` (e.g., `traffic_fine_db` or `test`)
+   - `DB_SSL=true` (uses `sslMode=VERIFY_IDENTITY` against system CA certs)
 
-### 2. Deploy on Render (from GitHub)
+### 2. Deploy on Render (Free Web Service)
 1. Sign in to [Render](https://render.com) → **New +** → **Web Service** (or **Blueprint** using `render.yaml`).
-2. Connect the GitHub repo `hari-haran-102004/smart-traffic-fine-management`.
-3. Runtime is detected as **Docker** (via `Dockerfile`), health check path `/api/health`.
-4. Set environment variables:
+2. Connect the GitHub repo `hari-haran-102004/smart-traffic-fine-management` and choose **Docker** runtime with health check `/api/health`.
+3. Set these **Environment Variables**:
    - `PORT=8080`
-   - `DB_HOST=<your-mysql-host>`
-   - `DB_PORT=<your-mysql-port>`
-   - `DB_NAME=traffic_fine_db` (or your provider's database name)
-   - `DB_USER=<your-mysql-user>`
-   - `DB_PASSWORD=<your-mysql-password>`
+   - `DB_HOST=<your-tidb-host>`
+   - `DB_PORT=4000`
+   - `DB_NAME=traffic_fine_db`
+   - `DB_USER=<your-tidb-user>`
+   - `DB_PASSWORD=<your-tidb-password>`
    - `DB_SSL=true`
-5. Click **Deploy Web Service**. On startup, the server creates all tables, indexes, and demo seed data automatically.
+   - `ADMIN_EMAIL=<your-admin-email>`
+   - `ADMIN_PASSWORD=<strong-password-min-8-chars-with-letter-and-number>`
+4. Click **Deploy Web Service**.
+   - **Security:** In online mode, **no demo passwords** (`Admin@123`, `Officer@123`, `Owner@123`) are ever created. Only the 8 violation types and your `ADMIN_EMAIL` / `ADMIN_PASSWORD` admin account are seeded.
+   - **Ephemeral disk note:** Render's free tier clears local `uploads/evidence/` files on container restart; the app handles missing photos gracefully without crashing.
 

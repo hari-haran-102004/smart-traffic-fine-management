@@ -5,6 +5,7 @@ import { setFieldError } from '../core/validate.js';
 import { renderAppShell } from '../components/sidebar.js';
 import { confirmDialog, openModal } from '../components/modal.js';
 import {
+  createEvidenceImage,
   debounce,
   formatCurrency,
   formatDateTime,
@@ -122,11 +123,12 @@ function openReviewModal(capture) {
   const body = el('div', {},
     alertBox,
     el('div', { style: 'margin-bottom: 1rem; text-align: center; background: #0f172a; border-radius: var(--radius-sm); overflow: hidden;' },
-      el('img', {
-        src: capture.imageUrl,
-        alt: `Evidence for capture ${capture.id}`,
-        style: 'width: 100%; max-height: 280px; object-fit: contain; display: block;',
-      })
+      createEvidenceImage(
+        capture.imageUrl,
+        `Evidence for capture ${capture.id}`,
+        'width: 100%; max-height: 280px; object-fit: contain; display: block;',
+        false
+      )
     ),
     el('div', { style: 'display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;' },
       el('div', { style: 'display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;' },
@@ -265,16 +267,16 @@ async function loadCaptures() {
 
     const tbody = el('tbody', {});
     for (const c of items) {
+      const thumb = createEvidenceImage(
+        c.imageUrl,
+        `Capture ${c.id}`,
+        'width: 72px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer;',
+        true
+      );
+      thumb.addEventListener('click', () => openReviewModal(c));
       tbody.appendChild(
         el('tr', {},
-          el('td', {},
-            el('img', {
-              src: c.imageUrl,
-              alt: `Capture ${c.id}`,
-              style: 'width: 72px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer;',
-              onClick: () => openReviewModal(c),
-            })
-          ),
+          el('td', {}, thumb),
           el('td', {},
             el('strong', {}, c.deviceName),
             el('div', { className: 'form-hint' }, c.deviceLocation)

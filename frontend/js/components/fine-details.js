@@ -3,7 +3,7 @@
  */
 import { el } from '../core/dom.js';
 import { openModal } from './modal.js';
-import { formatCurrency, formatDate, formatDateTime, renderFineStatusBadge } from './ui.js';
+import { createEvidenceImage, formatCurrency, formatDate, formatDateTime, renderFineStatusBadge } from './ui.js';
 
 function detailItem(label, valueNode) {
   return el('div', { className: 'detail-item' },
@@ -35,11 +35,12 @@ export function openFineDetailsModal(fine) {
       ? el('div', { style: 'margin-top: 1.1rem;' },
           el('div', { className: 'form-label', style: 'margin-bottom: 0.4rem;' }, 'IoT Camera Evidence Photo'),
           el('div', { style: 'background: #0f172a; border-radius: var(--radius-sm); overflow: hidden; text-align: center;' },
-            el('img', {
-              src: fine.evidenceUrl,
-              alt: `Evidence photo for ${fine.challanNumber}`,
-              style: 'width: 100%; max-height: 260px; object-fit: contain; display: block;',
-            })
+            createEvidenceImage(
+              fine.evidenceUrl,
+              `Evidence photo for ${fine.challanNumber}`,
+              'width: 100%; max-height: 260px; object-fit: contain; display: block;',
+              false
+            )
           )
         )
       : null

@@ -5,6 +5,7 @@ import { renderAppShell } from '../components/sidebar.js';
 import { openModal } from '../components/modal.js';
 import { openFineDetailsModal } from '../components/fine-details.js';
 import {
+  createEvidenceImage,
   debounce,
   formatCurrency,
   formatDate,
@@ -66,11 +67,12 @@ function openSimulatedPaymentModal(fine) {
     ),
     fine.evidenceUrl
       ? el('div', { style: 'margin-bottom: 1rem; background: #0f172a; border-radius: var(--radius-sm); overflow: hidden; text-align: center;' },
-          el('img', {
-            src: fine.evidenceUrl,
-            alt: `Evidence for ${fine.challanNumber}`,
-            style: 'width: 100%; max-height: 180px; object-fit: contain; display: block;',
-          })
+          createEvidenceImage(
+            fine.evidenceUrl,
+            `Evidence for ${fine.challanNumber}`,
+            'width: 100%; max-height: 180px; object-fit: contain; display: block;',
+            false
+          )
         )
       : null,
     el('div', { className: 'form-label' }, 'Select Simulated Payment Method'),

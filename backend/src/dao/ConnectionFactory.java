@@ -86,11 +86,15 @@ public class ConnectionFactory {
             url.append('/');
         }
         url.append("?useUnicode=true&characterEncoding=UTF-8")
-           .append("&serverTimezone=Asia/Kolkata")
-           .append("&useSSL=").append(sslEnabled ? "true" : "false")
-           .append("&allowPublicKeyRetrieval=true")
-           .append("&connectTimeout=5000")
-           .append("&socketTimeout=15000");
+           .append("&connectionTimeZone=Asia/Kolkata");
+        if (sslEnabled) {
+            // Verified TLS with certificate & hostname check (TiDB Cloud Serverless)
+            url.append("&sslMode=VERIFY_IDENTITY");
+        } else {
+            url.append("&sslMode=DISABLED&allowPublicKeyRetrieval=true");
+        }
+        url.append("&connectTimeout=8000")
+           .append("&socketTimeout=20000");
         return url.toString();
     }
 }
